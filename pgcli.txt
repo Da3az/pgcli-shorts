@@ -1,0 +1,298 @@
+================================================================================
+                        pgcli & SQL COMPLETE REFERENCE
+================================================================================
+
+
+════════════════════════════════════════════════════════════════════════════════
+1. CONNECTING
+════════════════════════════════════════════════════════════════════════════════
+
+  pgcli -h localhost -u postgres -d mydb
+  pgcli postgresql://user:password@host:5432/dbname
+  pgcli -h host -U user dbname
+
+
+════════════════════════════════════════════════════════════════════════════════
+2. NAVIGATION & KEYBOARD SHORTCUTS
+════════════════════════════════════════════════════════════════════════════════
+
+  Tab             Accept autocomplete / cycle through options
+  → (right arrow) Accept full inline suggestion
+  Ctrl+F          Accept full inline suggestion (same as →)
+  Escape          Dismiss suggestion or close dropdown
+  ↑ / ↓          Browse/navigate command history or dropdown
+  Ctrl+R          Fuzzy search history
+  Ctrl+C          Cancel current input
+  Ctrl+D          Quit (or use \q)
+  Alt+Enter       Insert newline (multiline queries)
+  Ctrl+A          Go to start of line
+  Ctrl+E          Go to end of line
+  F3 or \e        Open query in $EDITOR (vim, nano...)
+
+  AUTOCOMPLETE TYPES:
+    - Dropdown menu  → use ↑/↓ to navigate, Tab or Enter to select
+    - Inline ghost   → press → or Tab to accept
+
+
+════════════════════════════════════════════════════════════════════════════════
+3. META-COMMANDS (pgcli / psql)
+════════════════════════════════════════════════════════════════════════════════
+
+  \l                  List all databases
+  \c dbname           Connect/switch to a database
+  \dt                 List tables in current schema
+  \dt schema.*        List tables in a specific schema
+  \d tablename        Describe a table (columns, types, constraints)
+  \di                 List indexes
+  \dv                 List views
+  \df                 List functions
+  \dn                 List schemas
+  \du                 List users/roles
+  \timing             Toggle query execution time display
+  \x                  Toggle expanded (vertical) output
+  \o filename         Save output to a file
+  \i filename         Run SQL from a file
+  \e                  Edit last query in $EDITOR
+  \q                  Quit
+
+  NAMED QUERIES (pgcli only):
+    \fs name SELECT ...   Save a query with a name
+    \f name               Run a saved query
+    \fd name              Delete a saved query
+
+
+════════════════════════════════════════════════════════════════════════════════
+4. OUTPUT FORMATTING
+════════════════════════════════════════════════════════════════════════════════
+
+  \x                    Toggle expanded/vertical view (great for wide rows)
+  \timing               Show how long queries take (keep this on always)
+  \pset pager off       Disable pager (no "Press q to exit")
+
+
+════════════════════════════════════════════════════════════════════════════════
+5. SELECT BASICS
+════════════════════════════════════════════════════════════════════════════════
+
+  -- All columns
+  SELECT * FROM users;
+
+  -- Specific columns
+  SELECT id, name, email FROM users;
+
+  -- With alias
+  SELECT id, name AS username FROM users;
+
+  -- Distinct values
+  SELECT DISTINCT country FROM users;
+
+  -- Limit rows
+  SELECT * FROM users LIMIT 10;
+
+  -- Limit + skip (pagination)
+  SELECT * FROM users LIMIT 10 OFFSET 20;
+
+
+════════════════════════════════════════════════════════════════════════════════
+6. FILTERING — WHERE
+════════════════════════════════════════════════════════════════════════════════
+
+  SELECT * FROM users WHERE active = true;
+  SELECT * FROM users WHERE age > 30;
+  SELECT * FROM users WHERE country = 'DZ';
+  SELECT * FROM users WHERE name != 'admin';
+
+  -- Multiple conditions
+  SELECT * FROM users WHERE age > 18 AND country = 'DZ';
+  SELECT * FROM users WHERE role = 'admin' OR role = 'mod';
+
+  -- Range
+  SELECT * FROM orders WHERE amount BETWEEN 100 AND 500;
+
+  -- List
+  SELECT * FROM users WHERE country IN ('DZ', 'MA', 'TN');
+  SELECT * FROM users WHERE country NOT IN ('US', 'UK');
+
+  -- Null checks
+  SELECT * FROM users WHERE email IS NULL;
+  SELECT * FROM users WHERE email IS NOT NULL;
+
+  -- Pattern matching
+  SELECT * FROM users WHERE name LIKE 'Ali%';     -- starts with Ali
+  SELECT * FROM users WHERE name LIKE '%ali%';    -- contains ali
+  SELECT * FROM users WHERE name ILIKE '%ali%';   -- case-insensitive
+
+
+════════════════════════════════════════════════════════════════════════════════
+7. SORTING — ORDER BY
+════════════════════════════════════════════════════════════════════════════════
+
+  SELECT * FROM users ORDER BY name ASC;
+  SELECT * FROM users ORDER BY created_at DESC;
+
+  -- Multiple columns
+  SELECT * FROM users ORDER BY country ASC, name DESC;
+
+
+════════════════════════════════════════════════════════════════════════════════
+8. AGGREGATIONS
+════════════════════════════════════════════════════════════════════════════════
+
+  SELECT COUNT(*) FROM users;
+  SELECT COUNT(*) FROM users WHERE active = true;
+
+  SELECT SUM(amount) FROM orders;
+  SELECT AVG(amount) FROM orders;
+  SELECT MIN(amount), MAX(amount) FROM orders;
+
+  -- Round a decimal
+  SELECT ROUND(AVG(amount), 2) FROM orders;
+
+
+════════════════════════════════════════════════════════════════════════════════
+9. GROUP BY — COUNT ENUM VALUES
+════════════════════════════════════════════════════════════════════════════════
+
+  -- See all possible values + count per value
+  SELECT status, COUNT(*)
+  FROM orders
+  GROUP BY status;
+
+  -- Sorted by most common
+  SELECT status, COUNT(*)
+  FROM orders
+  GROUP BY status
+  ORDER BY COUNT(*) DESC;
+
+  -- Filter groups with HAVING
+  SELECT country, COUNT(*)
+  FROM users
+  GROUP BY country
+  HAVING COUNT(*) > 100;
+
+  -- TIP: First describe the table to find enum/text columns
+  \d tablename
+
+
+════════════════════════════════════════════════════════════════════════════════
+10. JOINs
+════════════════════════════════════════════════════════════════════════════════
+
+  -- INNER JOIN — only matching rows
+  SELECT u.name, o.amount
+  FROM users u
+  JOIN orders o ON u.id = o.user_id;
+
+  -- LEFT JOIN — all from left, matched from right (NULLs if no match)
+  SELECT u.name, o.amount
+  FROM users u
+  LEFT JOIN orders o ON u.id = o.user_id;
+
+  -- RIGHT JOIN — opposite of LEFT
+  SELECT u.name, o.amount
+  FROM users u
+  RIGHT JOIN orders o ON u.id = o.user_id;
+
+  -- FULL JOIN — everything from both sides
+  SELECT u.name, o.amount
+  FROM users u
+  FULL JOIN orders o ON u.id = o.user_id;
+
+  -- Multiple joins
+  SELECT u.name, o.amount, p.name AS product
+  FROM users u
+  JOIN orders o ON u.id = o.user_id
+  JOIN products p ON o.product_id = p.id;
+
+
+════════════════════════════════════════════════════════════════════════════════
+11. SUBQUERIES
+════════════════════════════════════════════════════════════════════════════════
+
+  -- In WHERE
+  SELECT * FROM users
+  WHERE id IN (SELECT user_id FROM orders WHERE amount > 500);
+
+  -- As a column
+  SELECT name, (SELECT COUNT(*) FROM orders WHERE user_id = u.id) AS order_count
+  FROM users u;
+
+  -- As a derived table
+  SELECT * FROM (
+    SELECT country, COUNT(*) AS total FROM users GROUP BY country
+  ) AS country_stats
+  WHERE total > 50;
+
+
+════════════════════════════════════════════════════════════════════════════════
+12. CTEs — WITH (cleaner than subqueries)
+════════════════════════════════════════════════════════════════════════════════
+
+  WITH active_users AS (
+    SELECT * FROM users WHERE active = true
+  ),
+  big_orders AS (
+    SELECT * FROM orders WHERE amount > 1000
+  )
+  SELECT u.name, o.amount
+  FROM active_users u
+  JOIN big_orders o ON u.id = o.user_id;
+
+
+════════════════════════════════════════════════════════════════════════════════
+13. STRING FUNCTIONS
+════════════════════════════════════════════════════════════════════════════════
+
+  SELECT UPPER(name), LOWER(email) FROM users;
+  SELECT LENGTH(name) FROM users;
+  SELECT CONCAT(first_name, ' ', last_name) AS full_name FROM users;
+  SELECT TRIM(name) FROM users;
+  SELECT SUBSTRING(name FROM 1 FOR 3) FROM users;
+
+
+════════════════════════════════════════════════════════════════════════════════
+14. DATE FUNCTIONS
+════════════════════════════════════════════════════════════════════════════════
+
+  SELECT NOW();                              -- current timestamp
+  SELECT CURRENT_DATE;                       -- today's date
+  SELECT created_at::date FROM orders;       -- cast to date
+  SELECT EXTRACT(YEAR FROM created_at) FROM orders;
+  SELECT created_at + INTERVAL '7 days' FROM orders;
+
+  -- Filter by date range
+  SELECT * FROM orders WHERE created_at >= NOW() - INTERVAL '30 days';
+  SELECT * FROM orders WHERE created_at::date = '2024-01-15';
+
+
+════════════════════════════════════════════════════════════════════════════════
+15. CASE — CONDITIONAL LOGIC
+════════════════════════════════════════════════════════════════════════════════
+
+  SELECT name,
+    CASE
+      WHEN age < 18 THEN 'minor'
+      WHEN age BETWEEN 18 AND 65 THEN 'adult'
+      ELSE 'senior'
+    END AS age_group
+  FROM users;
+
+
+════════════════════════════════════════════════════════════════════════════════
+16. FULL QUERY CLAUSE ORDER (memorize this!)
+════════════════════════════════════════════════════════════════════════════════
+
+  SELECT   cols
+  FROM     table
+  JOIN     other ON condition
+  WHERE    filter
+  GROUP BY col
+  HAVING   aggregate_filter
+  ORDER BY col DESC
+  LIMIT    n
+  OFFSET   n;
+
+
+================================================================================
+                                  END OF FILE
+================================================================================
